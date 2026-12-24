@@ -1,0 +1,26 @@
+# Credentials, local media and device-specific exports
+.env
+.env.*
+!.env.example
+secrets.yaml
+*token*
+*.pem
+*.key
+*.har
+*.log
+*.json.bak
+backups/
+exports/
+media/
+photos/
+SkylightMedia/
+.DS_Store
+
+# Local configured copies and runtime artifacts
+config.sh
+weather-config.json
+settings.json
+media-list.txt
+media-list.tmp
+*.plist
+*.tmp

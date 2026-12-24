@@ -1,0 +1,219 @@
+{
+  "alias": "Skylight MAX low memory browser recovery",
+  "description": "15 min continuous low RAM. One idle navigation trial. Recheck after 5 min. Confirmed browser press cooldown 6h. No Android reboot.",
+  "triggers": [
+    {
+      "trigger": "time_pattern",
+      "minutes": "/1",
+      "id": "check"
+    }
+  ],
+  "conditions": [
+    {
+      "condition": "template",
+      "value_template": "{{ 0 <= states('sensor.skylight_max_free_memory')|float(-1) < 700 and states('button.skylight_max_restart_browser') != 'unavailable' and has_value('input_number.skylight_max_last_restart_epoch') and as_timestamp(now()) - [as_timestamp(states('button.skylight_max_restart_browser'),0),states('input_number.skylight_max_last_restart_epoch')|float(0)]|max >= 21600 }}"
+    }
+  ],
+  "actions": [
+    {
+      "condition": "trigger",
+      "id": "check"
+    },
+    {
+      "wait_template": "{{ not (0 <= states('sensor.skylight_max_free_memory')|float(-1) < 700) }}",
+      "timeout": "00:15:00",
+      "continue_on_timeout": true
+    },
+    {
+      "condition": "template",
+      "value_template": "{{ not wait.completed }}"
+    },
+    {
+      "wait_template": "{{ not (0 <= states('sensor.skylight_max_free_memory')|float(-1) < 700) or (0 <= states('sensor.skylight_max_free_memory')|float(-1) < 700 and as_timestamp(now()) - as_timestamp(states.sensor.skylight_max_free_memory.last_reported,0) < 120 and is_state('switch.skylight_max_screensaver','on') and is_state('switch.skylight_max_screen','on') and is_state('sensor.skylight_max_foreground_app','de.ozerov.fully') and states('sensor.skylight_max_current_page').endswith('/YOUR_DASHBOARD/YOUR_VIEW') and states('sensor.skylight_max_current_page').startswith('https://') and states('button.skylight_max_restart_browser') != 'unavailable' and has_value('input_number.skylight_max_last_restart_epoch') and as_timestamp(now()) - [as_timestamp(states('button.skylight_max_restart_browser'),0),states('input_number.skylight_max_last_restart_epoch')|float(0)]|max >= 21600 and has_value('input_boolean.skylight_max_navigation_trial_used')) }}",
+      "timeout": "01:00:00",
+      "continue_on_timeout": true
+    },
+    {
+      "condition": "template",
+      "value_template": "{{ 0 <= states('sensor.skylight_max_free_memory')|float(-1) < 700 and as_timestamp(now()) - as_timestamp(states.sensor.skylight_max_free_memory.last_reported,0) < 120 and is_state('switch.skylight_max_screensaver','on') and is_state('switch.skylight_max_screen','on') and is_state('sensor.skylight_max_foreground_app','de.ozerov.fully') and states('sensor.skylight_max_current_page').endswith('/YOUR_DASHBOARD/YOUR_VIEW') and states('sensor.skylight_max_current_page').startswith('https://') and states('button.skylight_max_restart_browser') != 'unavailable' and has_value('input_number.skylight_max_last_restart_epoch') and as_timestamp(now()) - [as_timestamp(states('button.skylight_max_restart_browser'),0),states('input_number.skylight_max_last_restart_epoch')|float(0)]|max >= 21600 and has_value('input_boolean.skylight_max_navigation_trial_used') }}"
+    },
+    {
+      "if": [
+        {
+          "condition": "template",
+          "value_template": "{{ is_state('input_boolean.skylight_max_navigation_trial_used','off') }}"
+        }
+      ],
+      "then": [
+        {
+          "variables": {
+            "before": "{{ states('sensor.skylight_max_free_memory') }}",
+            "original": "{{ states('sensor.skylight_max_current_page') }}",
+            "useful": "{{ states('sensor.skylight_max_current_page').replace('/YOUR_DASHBOARD/YOUR_VIEW','/YOUR_SECOND_DASHBOARD/YOUR_VIEW') }}"
+          }
+        },
+        {
+          "action": "input_boolean.turn_on",
+          "target": {
+            "entity_id": "input_boolean.skylight_max_navigation_trial_used"
+          }
+        },
+        {
+          "condition": "template",
+          "value_template": "{{ 0 <= states('sensor.skylight_max_free_memory')|float(-1) < 700 and as_timestamp(now()) - as_timestamp(states.sensor.skylight_max_free_memory.last_reported,0) < 120 and is_state('switch.skylight_max_screensaver','on') and is_state('switch.skylight_max_screen','on') and is_state('sensor.skylight_max_foreground_app','de.ozerov.fully') and states('sensor.skylight_max_current_page').endswith('/YOUR_DASHBOARD/YOUR_VIEW') and states('sensor.skylight_max_current_page').startswith('https://') and states('button.skylight_max_restart_browser') != 'unavailable' and has_value('input_number.skylight_max_last_restart_epoch') and as_timestamp(now()) - [as_timestamp(states('button.skylight_max_restart_browser'),0),states('input_number.skylight_max_last_restart_epoch')|float(0)]|max >= 21600 and has_value('input_boolean.skylight_max_navigation_trial_used') }}"
+        },
+        {
+          "action": "fully_kiosk.load_url",
+          "data": {
+            "device_id": "YOUR_FULLY_DEVICE_ID",
+            "url": "{{ useful }}"
+          },
+          "continue_on_error": true
+        },
+        {
+          "wait_template": "{{ is_state('sensor.skylight_max_current_page',useful) }}",
+          "timeout": "00:01:15",
+          "continue_on_timeout": true
+        },
+        {
+          "variables": {
+            "visited": "{{ is_state('sensor.skylight_max_current_page',useful) }}"
+          }
+        },
+        {
+          "if": [
+            {
+              "condition": "template",
+              "value_template": "{{ is_state('sensor.skylight_max_current_page',useful) and is_state('sensor.skylight_max_foreground_app','de.ozerov.fully') and is_state('switch.skylight_max_screen','on') }}"
+            }
+          ],
+          "then": [
+            {
+              "action": "fully_kiosk.load_url",
+              "data": {
+                "device_id": "YOUR_FULLY_DEVICE_ID",
+                "url": "{{ original }}"
+              },
+              "continue_on_error": true
+            },
+            {
+              "wait_template": "{{ is_state('sensor.skylight_max_current_page',original) }}",
+              "timeout": "00:01:15",
+              "continue_on_timeout": true
+            }
+          ]
+        },
+        {
+          "if": [
+            {
+              "condition": "template",
+              "value_template": "{{ visited and is_state('sensor.skylight_max_current_page',useful) and is_state('sensor.skylight_max_foreground_app','de.ozerov.fully') and is_state('switch.skylight_max_screen','on') }}"
+            }
+          ],
+          "then": [
+            {
+              "action": "fully_kiosk.load_url",
+              "data": {
+                "device_id": "YOUR_FULLY_DEVICE_ID",
+                "url": "{{ original }}"
+              },
+              "continue_on_error": true
+            },
+            {
+              "wait_template": "{{ is_state('sensor.skylight_max_current_page',original) }}",
+              "timeout": "00:01:15",
+              "continue_on_timeout": true
+            }
+          ]
+        },
+        {
+          "variables": {
+            "back": "{{ is_state('sensor.skylight_max_current_page',original) }}"
+          }
+        },
+        {
+          "delay": "00:05:00"
+        },
+        {
+          "action": "notify.mobile_app_YOUR_PHONE",
+          "data": {
+            "title": "Skylight MAX — navigation test",
+            "message": "Useful observed: {{ visited }}. Quick Look return observed: {{ back }}. Free RAM {{ before }} → {{ states('sensor.skylight_max_free_memory') }} MB. Quick Look and photos active: {{ 'yes' if (is_state('switch.skylight_max_screensaver','on') and is_state('switch.skylight_max_screen','on') and is_state('sensor.skylight_max_foreground_app','de.ozerov.fully') and states('sensor.skylight_max_current_page').endswith('/YOUR_DASHBOARD/YOUR_VIEW') and states('sensor.skylight_max_current_page').startswith('https://')) else 'unconfirmed' }}. Reading current: {{ as_timestamp(now()) - as_timestamp(states.sensor.skylight_max_free_memory.last_reported,0) < 120 }}. Browser fallback requires continued low RAM and idle display."
+          },
+          "continue_on_error": true
+        },
+        {
+          "condition": "template",
+          "value_template": "{{ visited and back }}"
+        },
+        {
+          "condition": "template",
+          "value_template": "{{ 0 <= states('sensor.skylight_max_free_memory')|float(-1) < 700 and as_timestamp(now()) - as_timestamp(states.sensor.skylight_max_free_memory.last_reported,0) < 120 and is_state('switch.skylight_max_screensaver','on') and is_state('switch.skylight_max_screen','on') and is_state('sensor.skylight_max_foreground_app','de.ozerov.fully') and states('sensor.skylight_max_current_page').endswith('/YOUR_DASHBOARD/YOUR_VIEW') and states('sensor.skylight_max_current_page').startswith('https://') and states('button.skylight_max_restart_browser') != 'unavailable' and has_value('input_number.skylight_max_last_restart_epoch') and as_timestamp(now()) - [as_timestamp(states('button.skylight_max_restart_browser'),0),states('input_number.skylight_max_last_restart_epoch')|float(0)]|max >= 21600 and has_value('input_boolean.skylight_max_navigation_trial_used') }}"
+        }
+      ]
+    },
+    {
+      "variables": {
+        "started": "{{ as_timestamp(now()) }}",
+        "before": "{{ states('sensor.skylight_max_free_memory') }}"
+      }
+    },
+    {
+      "action": "button.press",
+      "target": {
+        "entity_id": "button.skylight_max_restart_browser"
+      },
+      "continue_on_error": true
+    },
+    {
+      "wait_template": "{{ as_timestamp(states('button.skylight_max_restart_browser'),0) >= started|float - 1 }}",
+      "timeout": "00:00:15",
+      "continue_on_timeout": true
+    },
+    {
+      "if": [
+        {
+          "condition": "template",
+          "value_template": "{{ as_timestamp(states('button.skylight_max_restart_browser'),0) >= started|float - 1 }}"
+        }
+      ],
+      "then": [
+        {
+          "action": "input_number.set_value",
+          "target": {
+            "entity_id": "input_number.skylight_max_last_restart_epoch"
+          },
+          "data": {
+            "value": "{{ as_timestamp(states('button.skylight_max_restart_browser'),0)|int }}"
+          }
+        }
+      ],
+      "else": [
+        {
+          "action": "notify.mobile_app_YOUR_PHONE",
+          "data": {
+            "title": "Skylight MAX — restart unconfirmed",
+            "message": "No new restart timestamp. Check Fully. Free RAM {{ states('sensor.skylight_max_free_memory') }} MB."
+          },
+          "continue_on_error": true
+        },
+        {
+          "stop": "No confirmed press"
+        }
+      ]
+    },
+    {
+      "delay": "00:05:00"
+    },
+    {
+      "action": "notify.mobile_app_YOUR_PHONE",
+      "data": {
+        "title": "Skylight MAX — browser restart",
+        "message": "Five-minute check: {{ 'recovered' if (as_timestamp(now()) - as_timestamp(states.sensor.skylight_max_free_memory.last_reported,0) < 120 and states('sensor.skylight_max_free_memory')|float(-1) >= 700 and is_state('switch.skylight_max_screensaver','on') and is_state('switch.skylight_max_screen','on') and is_state('sensor.skylight_max_foreground_app','de.ozerov.fully') and states('sensor.skylight_max_current_page').endswith('/YOUR_DASHBOARD/YOUR_VIEW') and states('sensor.skylight_max_current_page').startswith('https://')) else 'needs checking' }}. Free RAM {{ before }} → {{ states('sensor.skylight_max_free_memory') }} MB. Quick Look and photos active: {{ 'yes' if (is_state('switch.skylight_max_screensaver','on') and is_state('switch.skylight_max_screen','on') and is_state('sensor.skylight_max_foreground_app','de.ozerov.fully') and states('sensor.skylight_max_current_page').endswith('/YOUR_DASHBOARD/YOUR_VIEW') and states('sensor.skylight_max_current_page').startswith('https://')) else 'unconfirmed' }}."
+      },
+      "continue_on_error": true
+    }
+  ],
+  "mode": "single",
+  "max_exceeded": "silent"
+}

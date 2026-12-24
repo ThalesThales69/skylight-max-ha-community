@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>local.skylight.sync</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>__SCRIPT_DIR__/sync-photos.sh</string>
+  </array>
+  <key>StartInterval</key>
+  <integer>1800</integer>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>__SCRIPT_DIR__/scheduler.log</string>
+  <key>StandardErrorPath</key>
+  <string>__SCRIPT_DIR__/scheduler-error.log</string>
+</dict>
+</plist>

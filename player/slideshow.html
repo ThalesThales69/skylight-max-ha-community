@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+html,body {
+  margin:0;
+  width:100%;
+  height:100%;
+  background:black;
+  overflow:hidden;
+}
+img,video {
+  width:100vw;
+  height:100vh;
+  object-fit:contain;
+}
+#overlay {
+  position:fixed;
+  bottom:30px;
+  left:35px;
+  color:white;
+  font-family:Arial,sans-serif;
+  text-shadow:0 2px 8px black,0 0 12px black;
+  pointer-events:none;
+}
+#clock {font-size:64px;}
+#date {font-size:26px;}
+#overlay {text-align:center;} #clock {font-size:48px; line-height:1.1;} #date {font-size:20px; line-height:1.3;} 
+#media {position:fixed; inset:0;}
+#media img, #media video {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  background:black;
+  opacity:0;
+  transition:opacity 1.5s ease-in-out;
+}
+#overlay {z-index:10;}
+</style>
+</head>
+<body>
+<div id="media"></div>
+<div id="overlay">
+  <div id="clock"></div>
+  <div id="date"></div>
+</div>
+<script>
+function updateClock(){
+  const now=new Date();
+  document.getElementById('clock').textContent=
+    now.toLocaleTimeString('en-US',{
+      hour:'numeric',minute:'2-digit'
+    });
+  document.getElementById('date').textContent=
+    now.toLocaleDateString('en-US',{
+      weekday:'long',month:'long',day:'numeric'
+    });
+}
+updateClock();
+setInterval(updateClock,1000);
+
+let queue=[];
+let known=new Set();
+let played=new Set();
+let previous='';
+let timer;
+let photoSeconds=120;
+let fadeSeconds=1.5;
+
+async function loadSettings(){
+  try {
+    const r=await fetch("settings.json",{cache:"no-store"});
+    if(!r.ok) return;
+    const s=await r.json();
+    if(Number.isFinite(s.photoSeconds))
+      photoSeconds=Math.max(5,Math.min(600,s.photoSeconds));
+    if(Number.isFinite(s.fadeSeconds))
+      fadeSeconds=Math.max(0,Math.min(5,s.fadeSeconds));
+  }catch(e){}
+}
+
+
+async function next(){
+  clearTimeout(timer);
+  await loadSettings();
+  try {
+    const response=await fetch('media-list.txt',{
+      cache:'no-store'
+    });
+    if(!response.ok) throw new Error();
+
+    const files=[...new Set((await response.text())
+      .split(/\r?\n/)
+      .filter(x=>/\.(jpeg|jpg|png|mov|mp4)$/i.test(x)))];
+
+    const active=new Set(files);
+    queue=queue.filter(x=>active.has(x));
+
+    for(const file of files){
+      if(!known.has(file) && !queue.includes(file)){
+        queue.splice(
+          Math.floor(Math.random()*(queue.length+1)),
+          0,file
+        );
+      }
+    }
+
+    known=active;
+
+    if(!queue.length){
+      played.clear();
+      queue=[...files];
+      for(let i=queue.length-1;i>0;i--){
+        const j=Math.floor(Math.random()*(i+1));
+        [queue[i],queue[j]]=[queue[j],queue[i]];
+      }
+    }
+
+    if(queue.length>1 && queue[0]===previous){
+      queue.push(queue.shift());
+    }
+  }catch(e){
+    timer=setTimeout(next,5000);
+    return;
+  }
+
+  const file=queue.shift();
+  if(!file){
+    timer=setTimeout(next,5000);
+    return;
+  }
+  previous=file;
+  const video=/\.(mov|mp4)$/i.test(file);
+  const element=document.createElement(video?'video':'img');
+  const media=document.getElementById('media');
+  let ready=false, failed=false;
+  const timeout=setTimeout(fail,20000);
+
+  function fail(){
+    if(failed) return;
+    failed=true;
+    clearTimeout(timeout);
+    element.remove();
+    timer=setTimeout(next,1000);
+  }
+
+  function reveal(){
+    if(ready || failed) return;
+    ready=true;
+    clearTimeout(timeout);
+    const old=Array.from(media.children);
+    element.style.transitionDuration=fadeSeconds+"s";
+    media.appendChild(element);
+    requestAnimationFrame(()=>{
+      requestAnimationFrame(()=>{
+        element.style.opacity='1';
+        setTimeout(()=>{
+          old.forEach(x=>x.remove());
+        },fadeSeconds*1000+100);
+      });
+    });
+    if(video){
+      element.play().catch(fail);
+    }else{
+      timer=setTimeout(next,photoSeconds*1000);
+    }
+  }
+
+  element.onerror=fail;
+  if(video){
+    element.muted=true;
+    element.playsInline=true;
+    element.preload='auto';
+    element.oncanplay=reveal;
+    element.onended=next;
+  }else{
+    element.onload=reveal;
+  }
+  element.src=encodeURIComponent(file);
+}
+next();
+</script>
+<script src="weather.js?v=4"></script></body>
+</html>

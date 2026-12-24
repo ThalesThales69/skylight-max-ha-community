@@ -1,0 +1,12 @@
+# Copy to private config.sh outside the served directory and chmod 600.
+HA_BASE_URL="https://YOUR_HA_HOST"
+HA_TOKEN_FILE="$HOME/SkylightScripts/ha-token"
+HA_SYNC_REQUEST_ENTITY="input_boolean.skylight_sync_requested"
+HA_SYNC_STATUS_ENTITY="input_text.skylight_sync_status"
+HA_PHOTO_DURATION_ENTITY="input_number.skylight_photo_duration"
+HA_FADE_DURATION_ENTITY="input_number.skylight_dissolve_duration"
+MEDIA_DIR="$HOME/SkylightMedia"
+RCLONE_BIN="/usr/local/bin/rclone"
+RCLONE_REMOTE="your-drive:"
+DRIVE_ROOT_FOLDER_ID="YOUR_ACTIVE_PHOTO_FOLDER_ID"
+SYNC_JOB_LABEL="local.skylight.sync"

@@ -1,0 +1,29 @@
+{
+  "alias": "Skylight MAX critical memory alert",
+  "description": "Notify your configured notification target below 400 MB, at most once per hour. Ignore missing readings.",
+  "triggers": [
+    {
+      "trigger": "template",
+      "value_template": "{{ 0 <= states('sensor.skylight_max_free_memory')|float(-1) < 400 }}"
+    }
+  ],
+  "conditions": [
+    {
+      "condition": "template",
+      "value_template": "{{ as_timestamp(now()) - as_timestamp(this.attributes.last_triggered,0) >= 3600 }}"
+    }
+  ],
+  "actions": [
+    {
+      "action": "notify.mobile_app_YOUR_PHONE",
+      "data": {
+        "title": "Skylight MAX low memory",
+        "message": "Only {{ states('sensor.skylight_max_free_memory') }} MB free. Fully may close. If it stops responding, reopen Fully Kiosk Browser from Android Settings → Apps.",
+        "data": {
+          "tag": "skylight-memory-low"
+        }
+      }
+    }
+  ],
+  "mode": "single"
+}
